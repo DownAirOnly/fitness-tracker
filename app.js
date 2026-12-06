@@ -1,4 +1,5 @@
-import {RELEASE_HISTORY} from './release-history.js?v=154.8.3';
+import {RELEASE_HISTORY} from './release-history.js?v=155';
+import {referenceFoodMarkup,openReferenceSearch,handleReferenceInput,selectReferenceFood,applyReferenceFood} from './reference-foods.js?v=155';
 import {createFoodScanner} from './food-scan-ui.js?v=154.8.3';
 import {normalizeServing,servingLabel} from './food-portion-model.js?v=151';
 import {createCookingUI} from './cooking-ui.js?v=152';
@@ -326,7 +327,7 @@ function canPreviewCachedFoodAction(action,el){
  if(action==='add-saved')return Boolean(el.closest('.food-card')&&data.foods.some(food=>food.id===el.dataset.id));
  if(action==='close')return Boolean(app.querySelector('#overlay form[data-form="food"]'));
  const safeActions=new Set(['food-quantity-step','food-quantity','food-add-another','food-batch-remove','food-batch-quantity','food-batch-quantity-step',
-  'food-csv-copy','food-csv-paste','food-scan-barcode','food-scan-label','time-step','time-now','time-clear','choose-food-match','clear-food-match']);
+  'food-csv-copy','food-csv-paste','food-scan-barcode','food-scan-label','reference-food-open','reference-food-select','reference-food-apply','time-step','time-now','time-clear','choose-food-match','clear-food-match']);
  return safeActions.has(action)&&Boolean(el.closest('form[data-form="food"]'));
 }
 function isLoading(){return demoMode||offlineWorkspace?false:!authChecked || Boolean(account && !session?.ready && !hasLocalCloudFallback());}
@@ -1345,6 +1346,7 @@ const foodScanner=createFoodScanner(result=>{
  const form=scanTarget;
  if(!form?.isConnected)throw Error('Food form closed. Reopen it to scan again.');
  const fields=form.elements;
+ const referenceNote=form.querySelector('[data-reference-note]');if(referenceNote)referenceNote.hidden=true;
  if(result.name)fields.name.value=result.name;
  if(result.calories!==null)fields.calories.value=String(result.calories);
  if(result.protein!==null)fields.protein.value=String(result.protein);
@@ -3045,7 +3047,7 @@ function foodForm(entry=null,card=null,options={}) {
   if(!options.keepBatch){foodBatch=[];foodEntryReturnPage=options.returnPage||page;}
   const onBack=document.querySelector('.full-food-log')?()=>foodLog():null;
   const seed=options.seed||null,dateValue=entry?.date||options.date||(chosenDate===currentTrackingDate()?localDate():chosenDate),timeValue=entry?(entry.t??null):(options.timeSlot!==undefined?options.timeSlot:(chosenDate===currentTrackingDate()?currentFoodSlot():null)),newManual=!entry&&!card;
-  modal(entry?'Edit food log':card?'Food Entry':'Add food',`<form class="form" data-form="food"><input type="hidden" name="entryId" value="${esc(entry?.id||'')}"><input type="hidden" name="cardId" value="${esc(card?.id||'')}"><div data-food-batch>${foodBatchMarkup()}</div>${input('Food name','name',entry?.name||card?.name||seed?.name||'','text','maxlength="100" autocomplete="off" required')}${foodScanActions()}${newManual?'<div class="food-matches" role="listbox" aria-label="Matching saved foods"></div>':''}<div class="form-grid">${input('Calories per serving','calories',entry?.calories??card?.calories??seed?.calories??'','number','min="0" step="0.1" required')}${input('Protein (g) per serving','protein',entry?.protein??card?.protein??seed?.protein??'','number','min="0" step="0.1" required')}</div><div class="field food-quantity-field"><span>Servings</span><input type="hidden" name="quantity" value="${esc(entry?.quantity??seed?.quantity??options.quantity??1)}"><div class="food-quantity-line"><div class="food-quantity-quick"><button type="button" data-action="food-quantity-step" data-delta="-0.5" aria-label="Subtract half serving">−</button><strong data-food-quantity-display>${fmt(entry?.quantity??seed?.quantity??options.quantity??1)}</strong><button type="button" data-action="food-quantity-step" data-delta="0.5" aria-label="Add half serving">+</button></div><div class="food-quantity-presets"><button type="button" data-action="food-quantity" data-amount="0.5">½</button><button type="button" data-action="food-quantity" data-amount="1">1</button><button type="button" data-action="food-quantity" data-amount="2">2</button></div></div></div><div class="food-datetime-grid">${input('Date','date',dateValue,'date','required')}${timeControl("foodTime",timeValue)}</div>${newManual?'<label class="save-new-food-option" hidden><input type="checkbox" name="saveAsFood"><span><strong>Save as new food</strong><small>Add this definition to the Food Library for future use.</small></span></label>':''}<div class="food-csv-block"><div class="food-csv-actions" role="group" aria-label="Food CSV clipboard"><button type="button" class="outline food-csv-copy" data-action="food-csv-copy">Copy CSV</button><button type="button" class="outline food-csv-paste" data-action="food-csv-paste">Paste CSV</button></div><p class="food-csv-status" data-food-csv-status role="status" aria-live="polite" hidden></p></div><div class="form-actions${!entry?' food-entry-actions':''}">${!entry?button('+ Add another food','food-add-another','outline'):''}<button class="primary" type="submit" data-food-submit formnovalidate>${foodBatch.length?'Save foods':'Save'}</button>${entry?button('Delete log','delete-entry','danger',`data-id="${esc(entry.id)}"`):''}</div><p class="hint" data-food-save-status role="status" aria-live="polite" hidden></p></form>`,onBack);
+  modal(entry?'Edit food log':card?'Food Entry':'Add food',`<form class="form" data-form="food"><input type="hidden" name="entryId" value="${esc(entry?.id||'')}"><input type="hidden" name="cardId" value="${esc(card?.id||'')}"><div data-food-batch>${foodBatchMarkup()}</div>${input('Food name','name',entry?.name||card?.name||seed?.name||'','text','maxlength="100" autocomplete="off" required')}${foodScanActions()}${newManual?'<div class="food-matches" role="listbox" aria-label="Matching saved foods"></div>'+referenceFoodMarkup():''}<div class="form-grid">${input('Calories per serving','calories',entry?.calories??card?.calories??seed?.calories??'','number','min="0" step="0.1" required')}${input('Protein (g) per serving','protein',entry?.protein??card?.protein??seed?.protein??'','number','min="0" step="0.1" required')}</div><div class="field food-quantity-field"><span>Servings</span><input type="hidden" name="quantity" value="${esc(entry?.quantity??seed?.quantity??options.quantity??1)}"><div class="food-quantity-line"><div class="food-quantity-quick"><button type="button" data-action="food-quantity-step" data-delta="-0.5" aria-label="Subtract half serving">−</button><strong data-food-quantity-display>${fmt(entry?.quantity??seed?.quantity??options.quantity??1)}</strong><button type="button" data-action="food-quantity-step" data-delta="0.5" aria-label="Add half serving">+</button></div><div class="food-quantity-presets"><button type="button" data-action="food-quantity" data-amount="0.5">½</button><button type="button" data-action="food-quantity" data-amount="1">1</button><button type="button" data-action="food-quantity" data-amount="2">2</button></div></div></div><div class="food-datetime-grid">${input('Date','date',dateValue,'date','required')}${timeControl("foodTime",timeValue)}</div>${newManual?'<label class="save-new-food-option" hidden><input type="checkbox" name="saveAsFood"><span><strong>Save as new food</strong><small>Add this definition to the Food Library for future use.</small></span></label>':''}<div class="food-csv-block"><div class="food-csv-actions" role="group" aria-label="Food CSV clipboard"><button type="button" class="outline food-csv-copy" data-action="food-csv-copy">Copy CSV</button><button type="button" class="outline food-csv-paste" data-action="food-csv-paste">Paste CSV</button></div><p class="food-csv-status" data-food-csv-status role="status" aria-live="polite" hidden></p></div><div class="form-actions${!entry?' food-entry-actions':''}">${!entry?button('+ Add another food','food-add-another','outline'):''}<button class="primary" type="submit" data-food-submit formnovalidate>${foodBatch.length?'Save foods':'Save'}</button>${entry?button('Delete log','delete-entry','danger',`data-id="${esc(entry.id)}"`):''}</div><p class="hint" data-food-save-status role="status" aria-live="polite" hidden></p></form>`,onBack);
   updateFoodSaveOption(document.querySelector('form[data-form="food"]'));
   syncFoodServingPresets(document.querySelector('form[data-form="food"] > .food-quantity-field'));
 }
@@ -3123,9 +3125,13 @@ function importModal(kind,source='file') {
  pendingImport=null;importReadToken++;const paste=source==='paste',title=(paste?'Paste ':'Import ')+(kind==='csv'?'CSV':'JSON');
  modal(title,`<form class="form" data-form="import"><input type="hidden" name="kind" value="${kind}"><input type="hidden" name="source" value="${source}">${paste?'<label class="field"><span>Paste '+kind.toUpperCase()+'</span><textarea name="text" rows="12" maxlength="5000000" spellcheck="false" required placeholder="Paste '+kind.toUpperCase()+' here"></textarea></label>':'<label class="field"><span>Choose a .'+kind+' file</span><input type="file" name="file" accept="'+(kind==='csv'?'.csv,text/csv':'.json,application/json')+'" required></label>'}<button type="submit" class="primary">Preview import</button></form><div id="preview" role="status"></div>`);
 }
-app.addEventListener('keydown',event=>{if(event.key==='Escape'&&document.querySelector('.modal')){event.preventDefault();close();}});
+app.addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target.matches?.('[data-reference-search],[data-reference-grams]')){event.preventDefault();return;}if(event.key==='Escape'&&document.querySelector('.modal')){event.preventDefault();close();}});
 document.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing&&event.target.matches?.('[name=buddySetup]')){event.preventDefault();event.target.closest('.buddy-setup-editor')?.querySelector('[data-action="buddy-setup-save"]')?.click();}});
 app.addEventListener('input',event=>{
+ if(handleReferenceInput(event.target))return;
+ if(event.target.matches('[name="name"],[name="calories"],[name="protein"]')){
+  const note=event.target.closest('form[data-form="food"]')?.querySelector('[data-reference-note]');if(note)note.hidden=true;
+ }
  if(event.target.matches?.('[data-ingredient-picker-search],[data-common-ingredient-search],[data-pantry-ingredient-search]')){cooking.onSearch(event.target);return;}
  if(event.target.matches?.('[name="repMin"],[name="repMax"]'))syncLiftingRepPresets(event.target.closest('.workout-template-row,.routine-exercise-settings-form'));
  if(event.target.closest('[data-food-batch-item]')){syncFoodBatchRow(event.target.closest('[data-food-batch-item]'),event.target);return;}
@@ -3944,6 +3950,23 @@ document.addEventListener('click',async event=>{
     scanTarget=form;foodScanner.open(action==='food-scan-barcode'?'barcode':'label');
     return;
   }
+  if(action==='reference-food-open'||action==='reference-food-select'||action==='reference-food-apply'){
+    const form=el.closest('form[data-form="food"]');if(!form)return;
+    if(action==='reference-food-open'){void openReferenceSearch(form);return;}
+    if(action==='reference-food-select'){selectReferenceFood(form,el.dataset.id);return;}
+    try{
+      const result=applyReferenceFood(form);if(!result)return;
+      const fields=form.elements;fields.cardId.value='';fields.name.value=result.name;
+      fields.calories.value=String(result.calories);fields.protein.value=String(result.protein);fields.quantity.value='1';
+      if(fields.saveAsFood)fields.saveAsFood.checked=false;
+      const matches=form.querySelector('.food-matches');if(matches)matches.innerHTML='';
+      const scanNote=form.querySelector('[data-food-scan-note]');if(scanNote)scanNote.hidden=true;
+      form.querySelector('[data-food-quantity-display]').textContent='1';
+      syncFoodServingPresets(form.querySelector(':scope > .food-quantity-field'));
+      updateFoodSaveOption(form);
+    }catch(error){foodFormError(form,error.message);}
+    return;
+  }
   if(action==='food-csv-copy'||action==='food-csv-paste'){
     const form=el.closest('form[data-form="food"]'),status=form?.querySelector('[data-food-csv-status]');
     if(!form)return;
@@ -3993,7 +4016,7 @@ document.addEventListener('click',async event=>{
     timeSlot:chosenDate===currentTrackingDate()?currentFoodSlot():null});
    return;
   }
-  if(action==='choose-food-match'){const form=el.closest('form[data-form="food"]'),food=data.foods.find(x=>x.id===el.dataset.id);if(!form||!food)return;form.elements.cardId.value=food.id;form.elements.name.value=food.name;form.elements.calories.value=food.calories;form.elements.protein.value=food.protein;const saveOption=form.elements.saveAsFood?.closest('.save-new-food-option');if(saveOption)saveOption.hidden=true;form.querySelector('.food-matches').innerHTML='<div class="food-match-selected"><span><strong>'+esc(food.name)+'</strong><small>Using saved food · '+fmt(food.calories)+' cal · '+fmt(food.protein)+'g protein</small></span><button type="button" class="text-btn" data-action="clear-food-match">Change</button></div>';updateFoodSaveOption(form);return;}
+  if(action==='choose-food-match'){const form=el.closest('form[data-form="food"]'),food=data.foods.find(x=>x.id===el.dataset.id);if(!form||!food)return;const refNote=form.querySelector('[data-reference-note]');if(refNote)refNote.hidden=true;form.elements.cardId.value=food.id;form.elements.name.value=food.name;form.elements.calories.value=food.calories;form.elements.protein.value=food.protein;const saveOption=form.elements.saveAsFood?.closest('.save-new-food-option');if(saveOption)saveOption.hidden=true;form.querySelector('.food-matches').innerHTML='<div class="food-match-selected"><span><strong>'+esc(food.name)+'</strong><small>Using saved food · '+fmt(food.calories)+' cal · '+fmt(food.protein)+'g protein</small></span><button type="button" class="text-btn" data-action="clear-food-match">Change</button></div>';updateFoodSaveOption(form);return;}
   if(action==='clear-food-match'){const form=el.closest('form[data-form="food"]');form.elements.cardId.value='';const saveOption=form.elements.saveAsFood?.closest('.save-new-food-option');if(saveOption){saveOption.hidden=false;form.elements.saveAsFood.checked=true;}renderFoodMatches(form);updateFoodSaveOption(form);form.elements.name.focus();return;}
   if(action==='edit-card'){foodDefinitionForm(data.foods.find(x=>x.id===el.dataset.id),'food');return;}
   if(action==='toggle-favorite'){const f=data.foods.find(x=>x.id===el.dataset.id);if(!f)return;f.pinned=!f.pinned;render();void persist();return;}
@@ -4465,7 +4488,7 @@ app.addEventListener('submit',async event=>{
 render();
 startCloud();
 void refreshStorageProtection(true);
-if(!globalThis.Capacitor?.isNativePlatform?.()&&'serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('./sw.js?v=154.8.3',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(latestRelease)showReleaseNotice();else void checkLatestRelease();});}
+if(!globalThis.Capacitor?.isNativePlatform?.()&&'serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('./sw.js?v=155',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(latestRelease)showReleaseNotice();else void checkLatestRelease();});}
 
 function accountBanner(){
   if(demoMode)return '<div class="account-banner demo-banner" role="status"><span>Demo mode<small>Fictional sample records · no account connected</small></span>'+button('Exit demo','demo-exit','outline small')+'</div>';
