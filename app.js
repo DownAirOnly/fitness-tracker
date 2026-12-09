@@ -1,4 +1,4 @@
-import {RELEASE_HISTORY} from './release-history.js?v=155.1';
+import {RELEASE_HISTORY} from './release-history.js?v=155.2';
 import {referenceFoodMarkup,openReferenceSearch,handleReferenceInput,selectReferenceFood,applyReferenceFood} from './reference-foods.js?v=155';
 import {createFoodScanner} from './food-scan-ui.js?v=154.8.3';
 import {normalizeServing,servingLabel} from './food-portion-model.js?v=151';
@@ -2058,6 +2058,9 @@ function buddyWeightMoved(session){
  }
  return total;
 }
+function buddyWeightMovedLabel(session){
+ return new Intl.NumberFormat('en-US',{maximumFractionDigits:1}).format(buddyWeightMoved(session))+' '+data.settings.unit;
+}
 function buddyWeightMovedMarkup(session){
  const total=buddyWeightMoved(session),unit=data.settings.unit;
  const format=new Intl.NumberFormat('en-US',{maximumFractionDigits:1});
@@ -2264,7 +2267,7 @@ function routineHistoryRow(s){
  const date=routineFinishedDate(s);
  const meta=routineDisplay(s);
  return routineChoiceCard({action:'routine-history-detail',id:s.id,name:meta.name,routineId:meta.routineId,color:meta.color,
-  date:date?niceDate(date):'Unknown date'});
+  detail:buddyWeightMovedLabel(s)+' moved',date:date?niceDate(date):'Unknown date'});
 }
 function routineHistoryPanel(){
  const sessions=recentRoutineSessions();
@@ -2301,6 +2304,7 @@ function routineHistoryDetail(id,fromFullHistory=false){
   (e.notes?'<p>'+esc(e.notes)+'</p>':'')+'</div>').join('');
  modal(routineDisplay(session).name,'<div class="routine-history-details"><p class="body-copy">'+(routineFinishedDate(session)?niceDate(routineFinishedDate(session)):'Unknown date')+
  ' · '+c.exercises+' exercises · '+c.sets+' sets'+(session.savedEarly?' · Saved early':'')+'</p>'+
+ buddyWeightMovedMarkup(session)+
  (exercises||empty('No sets recorded in this session.'))+'</div>',fromFullHistory?()=>routineHistoryAll():null);
 }
 let routineHistoryEditDraft=null;
@@ -4504,7 +4508,7 @@ app.addEventListener('submit',async event=>{
 render();
 startCloud();
 void refreshStorageProtection(true);
-if(!globalThis.Capacitor?.isNativePlatform?.()&&'serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('./sw.js?v=155.1',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(latestRelease)showReleaseNotice();else void checkLatestRelease();});}
+if(!globalThis.Capacitor?.isNativePlatform?.()&&'serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('./sw.js?v=155.2',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(latestRelease)showReleaseNotice();else void checkLatestRelease();});}
 
 function accountBanner(){
   if(demoMode)return '<div class="account-banner demo-banner" role="status"><span>Demo mode<small>Fictional sample records · no account connected</small></span>'+button('Exit demo','demo-exit','outline small')+'</div>';
