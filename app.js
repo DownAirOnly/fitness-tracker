@@ -1,4 +1,4 @@
-import {RELEASE_HISTORY} from './release-history.js?v=155';
+import {RELEASE_HISTORY} from './release-history.js?v=155.1';
 import {referenceFoodMarkup,openReferenceSearch,handleReferenceInput,selectReferenceFood,applyReferenceFood} from './reference-foods.js?v=155';
 import {createFoodScanner} from './food-scan-ui.js?v=154.8.3';
 import {normalizeServing,servingLabel} from './food-portion-model.js?v=151';
@@ -2047,6 +2047,22 @@ function buddyBikeClockMarkup(head,s){
  return '<div class="buddy-screen">'+head+'<main class="buddy-main buddy-bike"><div class="buddy-bike-content"><h1>Bike · 5 min</h1><div class="bike-dial-large" role="img" aria-label="Warm-up clock. Second hand makes one turn every minute"><div class="bike-dial-ticks" aria-hidden="true">'+ticks+'</div><span class="bike-dial-second-hand" aria-hidden="true"></span><span class="bike-dial-hub" aria-hidden="true"></span></div><strong class="bike-dial-readout" data-bike-time>'+buddyBikeFormat(buddyBikeSecondsLeft(ui))+'</strong><button type="button" class="bike-clock-start" data-action="buddy-bike-start">'+(ui.running?'Pause':ui.remaining<=0?'Restart':!ui.everStarted?'Start':'Resume')+'</button></div><button type="button" class="buddy-a" data-action="buddy-bike-done"><b>Continue</b></button></main></div>';
 }
 
+// Workout volume is derived from actual recorded sets, never targets or drafts.
+function buddyWeightMoved(session){
+ let total=0;
+ for(const exercise of session.exercises||[]){
+  for(const set of exercise.sets||[]){
+   const weight=Number(set.weight),reps=Number(set.reps);
+   if(Number.isFinite(weight)&&weight>=0&&Number.isFinite(reps)&&reps>0)total+=weight*reps;
+  }
+ }
+ return total;
+}
+function buddyWeightMovedMarkup(session){
+ const total=buddyWeightMoved(session),unit=data.settings.unit;
+ const format=new Intl.NumberFormat('en-US',{maximumFractionDigits:1});
+ return '<section class="buddy-volume-total" aria-label="Total weight moved"><span>Total weight moved</span><strong>'+format.format(total)+' <small>'+esc(unit)+'</small></strong>'+(unit==='kg'?'<small class="buddy-volume-equivalent">'+format.format(total*2.2046226218)+' lb</small>':'')+'<p>Weight × reps across all completed sets</p></section>';
+}
 function buddyRender(){
  const s=data.activeWorkout;if(!s)return'';const done=s.exercises.filter(e=>e.status==='done').length,total=s.exercises.length;
  const head=`<header class="buddy-head"><span><small>${esc(s.type.toUpperCase())}</small><strong>Workout Buddy</strong></span><span class="buddy-head-actions"><span class="buddy-elapsed" data-buddy-elapsed>${buddyClock(buddySeconds(s.startedAt))}</span>${buddyUndoControl(s)}<button type="button" class="buddy-exit" data-action="buddy-exit">Exit</button></span></header>`;
@@ -2062,7 +2078,7 @@ function buddyRender(){
    ).join('')+'</div></section>':'';
   return `<div class="buddy-screen">${head}<main class="buddy-main buddy-picker-screen"><div class="buddy-progress"><span>${done}/${total} exercises</span></div>${completedStrip}<div class="buddy-picker-head"><p class="eyebrow">REMAINING EXERCISES</p></div><div class="buddy-exercise-list">${remaining.map(e=>{const prior=buddyPrior(e);return exerciseCardWithMuscles(e,exerciseCardMarkup(e,{action:'buddy-choose',attrs:'data-key="'+esc(buddyKey(e))+'"',modifier:'buddy-exercise',summary:prior?esc('Last: '+buddyLastTwo(prior)):'No previous log'}));}).join('')}</div></main></div>`;
  }
- if(s.phase==='complete')return `<div class="buddy-screen">${head}<main class="buddy-main buddy-complete"><div><p class="eyebrow">CIRCUIT COMPLETE</p><h1>${esc(s.type)} finished</h1><p>${done} exercises · ${buddyClock(buddySeconds(s.startedAt,s.completedAt))} total</p></div><button class="buddy-a" data-action="buddy-confirm-finish"><span>Ready to wrap up?</span><b>Finish workout</b></button><button class="buddy-secondary" data-action="buddy-back-picker">Back to exercises</button></main></div>`;
+ if(s.phase==='complete')return `<div class="buddy-screen">${head}<main class="buddy-main buddy-complete"><div><p class="eyebrow">CIRCUIT COMPLETE</p><h1>${esc(s.type)} finished</h1><p>${done} exercises · ${buddyClock(buddySeconds(s.startedAt,s.completedAt))} total</p></div>${buddyWeightMovedMarkup(s)}<button class="buddy-a" data-action="buddy-confirm-finish"><span>Ready to wrap up?</span><b>Finish workout</b></button><button class="buddy-secondary" data-action="buddy-back-picker">Back to exercises</button></main></div>`;
  const e=buddyFind(s,s.selected);if(!e)return'';
  if(e.journalOpen)return buddyJournalScreen(head,e);
  const reviewing=Number.isInteger(e.reviewSetIndex),i=reviewing?e.reviewSetIndex:e.sets.length,
@@ -4488,7 +4504,7 @@ app.addEventListener('submit',async event=>{
 render();
 startCloud();
 void refreshStorageProtection(true);
-if(!globalThis.Capacitor?.isNativePlatform?.()&&'serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('./sw.js?v=155',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(latestRelease)showReleaseNotice();else void checkLatestRelease();});}
+if(!globalThis.Capacitor?.isNativePlatform?.()&&'serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('./sw.js?v=155.1',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(latestRelease)showReleaseNotice();else void checkLatestRelease();});}
 
 function accountBanner(){
   if(demoMode)return '<div class="account-banner demo-banner" role="status"><span>Demo mode<small>Fictional sample records · no account connected</small></span>'+button('Exit demo','demo-exit','outline small')+'</div>';
