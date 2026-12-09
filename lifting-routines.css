@@ -195,3 +195,13 @@
 #buddy-root .buddy-exercise-view.buddy-tight-layout .buddy-notes-wrap{margin:3px 0}
 #buddy-root .buddy-exercise-view.buddy-tight-layout .buddy-next-set-preview{margin-top:10px}
 #buddy-root .buddy-reviewed-set-preview>summary:focus-visible{outline:2px solid var(--ap-primary,#88bdd9);outline-offset:1px}
+
+/* v155.1 — completed-workout volume, derived from logged sets. */
+#buddy-root .buddy-volume-total{margin:20px 0 0;padding:18px 12px;display:grid;gap:6px;justify-items:center;border:1px solid var(--ap-border,#66839a);border-radius:18px;background:var(--ap-raised,#dce9ed)}
+#buddy-root .buddy-volume-total>span{font-size:12px;font-weight:750;text-transform:uppercase;letter-spacing:.08em}
+#buddy-root .buddy-volume-total>strong{font:800 clamp(36px,11vw,60px)/1.05 'Outfit',system-ui,sans-serif;letter-spacing:-.045em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:100%}
+#buddy-root .buddy-volume-total>strong small{font-size:.45em;letter-spacing:0;font-weight:650}
+#buddy-root .buddy-volume-total p,#buddy-root .buddy-volume-equivalent{font-size:12px;line-height:1.4;margin:0;opacity:.85}
+[data-theme="dark"] #buddy-root .buddy-volume-total{background:var(--ap-raised,#223b50)}
+#buddy-root .buddy-complete .buddy-a{margin-top:22px}
+@media(max-height:650px){#buddy-root .buddy-volume-total{margin-top:10px;padding:12px 9px}#buddy-root .buddy-volume-total>strong{font-size:36px}#buddy-root .buddy-complete .buddy-a{margin-top:12px}}
