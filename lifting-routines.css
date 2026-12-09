@@ -205,3 +205,11 @@
 [data-theme="dark"] #buddy-root .buddy-volume-total{background:var(--ap-raised,#223b50)}
 #buddy-root .buddy-complete .buddy-a{margin-top:22px}
 @media(max-height:650px){#buddy-root .buddy-volume-total{margin-top:10px;padding:12px 9px}#buddy-root .buddy-volume-total>strong{font-size:36px}#buddy-root .buddy-complete .buddy-a{margin-top:12px}}
+
+/* v155.2 — archived workout volume, matching the completion summary. */
+.routine-history-details .buddy-volume-total{display:grid;justify-items:center;gap:6px;margin:0;padding:16px 12px;border:1px solid var(--ap-border,#66839a);border-radius:15px;background:var(--ap-raised,#e3edf0);text-align:center;color:var(--ap-on-surface,inherit)}
+.routine-history-details .buddy-volume-total>span{font-size:11px;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
+.routine-history-details .buddy-volume-total>strong{font:800 clamp(30px,9vw,45px)/1.1 'Outfit',system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.035em;overflow-wrap:anywhere;max-width:100%}
+.routine-history-details .buddy-volume-total>strong small{font-size:.5em;letter-spacing:0;font-weight:650}
+.routine-history-details .buddy-volume-total p,.routine-history-details .buddy-volume-equivalent{font-size:12px;margin:0;opacity:.85}
+[data-theme="dark"] .routine-history-details .buddy-volume-total{background:var(--ap-raised,#223b50)}
