@@ -1,4 +1,4 @@
-import {RELEASE_HISTORY} from './release-history.js?v=155.3';
+import {RELEASE_HISTORY} from './release-history.js?v=155.4';
 import {referenceFoodMarkup,openReferenceSearch,handleReferenceInput,selectReferenceFood,applyReferenceFood} from './reference-foods.js?v=155';
 import {createFoodScanner} from './food-scan-ui.js?v=154.8.3';
 import {normalizeServing,servingLabel} from './food-portion-model.js?v=151';
@@ -397,7 +397,7 @@ function renderFromBackground(startEpoch=null){
   render();
 }
 
-let homeCalendarMonth=currentTrackingDate().slice(0,7),homeFoodPage=0,weightChartDays=90;
+let homeCalendarMonth=currentTrackingDate().slice(0,7),homeFoodPage=0,weightChartDays=90,progressView='body';
 // Eight inclusive calendar days: today plus the previous seven, regardless of the
 // user's configured work week or the routine schedule boundary.
 function recentMuscleWindow(){
@@ -2458,7 +2458,7 @@ function workoutTimingPanel(){
  const sessions=(data.workoutHistory||[]).map(workoutTiming).filter(Boolean).sort((a,b)=>Date.parse(b.session.completedAt||b.session.endedAt)-Date.parse(a.session.completedAt||a.session.endedAt));
  if(!sessions.length)return `<section class="panel progress-details timing-panel"><div class="section-head"><div><h2>Workout timing</h2></div></div>${empty('Finish a Workout Buddy session to start building timing statistics.')}</section>`;
  const allRests=sessions.flatMap(x=>x.rests),allTransitions=sessions.flatMap(x=>x.transitions),latest=sessions[0],recent=sessions.slice(0,5);
- return `<section class="panel progress-details timing-panel"><div class="section-head"><div><h2>Workout timing</h2></div><span class="progress-count">${sessions.length} session${sessions.length===1?'':'s'}</span></div><div class="timing-summary"><div><small>Latest workout</small><strong>${timingText(latest.duration)}</strong></div><div><small>Average workout</small><strong>${timingText(timingAverage(sessions.map(x=>x.duration)))}</strong></div><div><small>Average rest</small><strong>${timingText(timingAverage(allRests))}</strong></div><div><small>Average transition</small><strong>${timingText(timingAverage(allTransitions))}</strong></div></div><div class="timing-history">${recent.map(x=>`<div class="timing-row"><span><strong>${esc(x.session.type||'Workout')}</strong><small>${niceDate(x.session.date)} · ${x.exerciseCount} exercise${x.exerciseCount===1?'':'s'}${x.session.savedEarly?' · Saved early':''}</small></span><span><b>${timingText(x.duration)}</b><small>rest ${timingText(timingAverage(x.rests))} · move ${timingText(timingAverage(x.transitions))}</small></span></div>`).join('')}</div></section>`;
+ return `<section class="panel progress-details timing-panel"><div class="section-head"><div><h2>Workout timing</h2></div><span class="progress-count">${sessions.length} session${sessions.length===1?'':'s'}</span></div><div class="timing-summary"><div><small>Latest workout</small><strong>${timingText(latest.duration)}</strong></div><div><small>Average workout</small><strong>${timingText(timingAverage(sessions.map(x=>x.duration)))}</strong></div><div><small>Average rest</small><strong>${timingText(timingAverage(allRests))}</strong></div><div><small>Average transition</small><strong>${timingText(timingAverage(allTransitions))}</strong></div></div><details class="progress-disclosure timing-disclosure"><summary><span>Recent timed workouts</span><small>${recent.length}</small></summary><div class="timing-history">${recent.map(x=>`<div class="timing-row"><span><strong>${esc(x.session.type||'Workout')}</strong><small>${niceDate(x.session.date)} · ${x.exerciseCount} exercise${x.exerciseCount===1?'':'s'}${x.session.savedEarly?' · Saved early':''}</small></span><span><b>${timingText(x.duration)}</b><small>rest ${timingText(timingAverage(x.rests))} · move ${timingText(timingAverage(x.transitions))}</small></span></div>`).join('')}</div></details></section>`;
 }
 function weightSmoothPath(points){
  if(!points.length)return'';
@@ -2497,7 +2497,7 @@ function weightProgressChart(weights,allWeights=weights){
  const changeText=change==null?'First weigh-in':change===0?'No net change':(change>0?'+':'')+fmt(change)+' '+data.settings.unit+' since '+niceDate(points[0].date);
  const trendLabel=points.length>=3?fmt(latestTrend.trend)+' '+data.settings.unit:'Building trend';
  const trendPath=points.length>=2?'<path class="weight-trend-line" d="'+weightSmoothPath(trendCoords)+'"></path>':'';
- return '<div class="weight-progress-chart"><div class="weight-chart-head"><span><small>LATEST</small><strong>'+fmt(latest.value)+' '+esc(data.settings.unit)+'</strong></span><span><small>7-DAY AVERAGE</small><strong>'+trendLabel+'</strong></span></div><div class="weight-chart-legend"><span class="weight-chart-key actual"><i></i><b>Actual weigh-ins</b></span><span class="weight-chart-key trend"><i></i><b>7-day average</b></span></div><svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Individual weight history with seven-day average">'+trendPath+(actualCoords.length>1?'<polyline class="weight-actual-line" points="'+actualLine+'"></polyline>':'')+actualCoords.map(pt=>'<circle class="weight-actual-dot" cx="'+pt.x.toFixed(1)+'" cy="'+pt.y.toFixed(1)+'" r="'+(points.length>60?'2.25':'3.6')+'"><title>'+niceDate(pt.date)+' · '+fmt(pt.value)+' '+esc(data.settings.unit)+'</title></circle>').join('')+'</svg><div class="weight-chart-range"><span>'+niceDate(points[0].date)+'</span><span>'+esc(changeText)+'</span><span>'+niceDate(points.at(-1).date)+'</span></div><div class="measurement-chart-actions"><button type="button" class="text-btn" data-action="weight-all">Edit measurements</button></div></div>';
+ return '<div class="weight-progress-chart"><div class="weight-chart-head"><span><small>LATEST</small><strong>'+fmt(latest.value)+' '+esc(data.settings.unit)+'</strong></span><span><small>7-DAY AVERAGE</small><strong>'+trendLabel+'</strong></span></div><div class="weight-chart-legend"><span class="weight-chart-key actual"><i></i><b>Actual weigh-ins</b></span><span class="weight-chart-key trend"><i></i><b>7-day average</b></span></div><svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Individual weight history with seven-day average">'+trendPath+(actualCoords.length>1?'<polyline class="weight-actual-line" points="'+actualLine+'"></polyline>':'')+actualCoords.map(pt=>'<circle class="weight-actual-dot" cx="'+pt.x.toFixed(1)+'" cy="'+pt.y.toFixed(1)+'" r="'+(points.length>60?'2.25':'3.6')+'"><title>'+niceDate(pt.date)+' · '+fmt(pt.value)+' '+esc(data.settings.unit)+'</title></circle>').join('')+'</svg><div class="weight-chart-range"><span>'+niceDate(points[0].date)+'</span><span>'+esc(changeText)+'</span><span>'+niceDate(points.at(-1).date)+'</span></div></div>';
 }
 function shiftDate(date,days){const d=new Date(date+'T12:00:00');d.setDate(d.getDate()+days);return localDate(d);}
 function foodProgressWindow(period=foodProgressPeriod,offset=foodProgressOffset){
@@ -2553,8 +2553,7 @@ function foodProgressPoints(window){
      proteinPct:data.settings.protein?protein/data.settings.protein*100:0};
  });
 }
-function recentFoodChart(window){
- const points=foodProgressPoints(window);
+function recentFoodChart(window,points=foodProgressPoints(window)){
  if(!points.length)return'<div class="food-progress-chart-empty">'+empty('No food logs in '+esc(window.label)+'.')+'</div>';
  const maxPct=Math.max(120,...points.flatMap(p=>[p.calPct,p.proteinPct])),w=320,h=118,pX=13,pY=13;
  const xFor=(point,index)=>points.length===1?w/2:pX+index*(w-2*pX)/(points.length-1),yFor=pct=>h-pY-Math.min(maxPct,Math.max(0,pct))/maxPct*(h-2*pY);
@@ -2609,22 +2608,53 @@ function weightGoalForm(){
   '<div class="form-actions"><button type="submit" class="primary">Save goal</button>'+
   button('Cancel','close','outline')+'</div></form>');
 }
-function progress() {
- const weeks=weeklyWeights(data.weights,data.settings.heightInches,data.settings.unit,FIXED_WEEK_START);
- const visibleWeeks=weeks.slice(0,6);
+const PROGRESS_VIEWS=[['body','Body'],['lifting','Lifting'],['nutrition','Nutrition']];
+function progressMetric(label,value){
+ return '<div class="progress-stat"><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></div>';
+}
+function progressTabs(){
+ return '<div class="progress-switcher" role="group" aria-label="Progress section">'+PROGRESS_VIEWS.map(([key,label])=>'<button type="button" class="'+(progressView===key?'selected':'')+'" data-action="progress-view" data-view="'+key+'" aria-pressed="'+(progressView===key)+'">'+label+'</button>').join('')+'</div>';
+}
+function bodyProgress(){
+ const today=currentTrackingDate(),unit=data.settings.unit;
  const weights=[...data.weights].sort((a,b)=>b.date.localeCompare(a.date));
  const bodyFat=[...(data.bodyFat||[])].sort((a,b)=>b.date.localeCompare(a.date));
- // Rolling 7/30/90-day views or full recorded history, with no reading-count cap.
- const today=currentTrackingDate(),firstWeightDay=weightChartDays===0?null:shiftDate(today,-(weightChartDays-1));
+ const firstWeightDay=weightChartDays===0?null:shiftDate(today,-(weightChartDays-1));
  const chartWeights=weights.filter(item=>item.date<=today&&(!firstWeightDay||item.date>=firstWeightDay));
- const currentWeek=startOfWeek(currentTrackingDate(),FIXED_WEEK_START);
- const days=[...new Set(data.foodEntries.map(currentFoodTrackingDate))].sort().reverse().slice(0,7),foodWindow=foodProgressWindow();
- const range=w=>`${niceDate(w.week)} – ${niceDate(w.week===currentWeek?today:endOfWeek(w.week))}`;
- const weekly=visibleWeeks.length?'<div class="week-list">'+visibleWeeks.map(w=>`<div class="week-row" data-week="${w.week}"><span><strong>${range(w)}</strong><small>${w.count} weigh-in${w.count===1?'':'s'}${w.week===currentWeek?' · Week to date':''}</small></span><span class="week-values"><strong>${fmt(w.average)} ${data.settings.unit}</strong></span></div>`).join('')+'</div>':'';
- const weightChart=chartWeights.length?weightProgressChart(chartWeights,weights):'<div class="weight-chart-empty"><p class="hint">No weigh-ins during the selected period.</p><button type="button" class="text-btn" data-action="weight-all">Edit measurements</button></div>';
- const chartControls='<div class="weight-range-tabs" role="group" aria-label="Weight chart timeframe">'+[7,30,90,0].map(days=>'<button type="button" data-action="weight-chart-window" data-days="'+days+'" class="'+(weightChartDays===days?'selected':'')+'" aria-pressed="'+(weightChartDays===days)+'">'+(days===0?'All':days===7?'7 days':days+' days')+'</button>').join('')+'</div>';
- const latestFat=bodyFat[0],fatSummary='<div class="bodyfat-compact"><span><strong>Latest body fat</strong><small>'+(latestFat?fmt(latestFat.value)+'% · '+niceDate(latestFat.date):'No entries yet')+'</small></span>'+(latestFat?'':button('+ Body fat','body-fat','outline small'))+'</div>';
- return `<section class="panel progress-trend"><div class="section-head"><div><h2>Weight trend</h2></div>${button('+ Weigh in','weight','primary small')}</div>${chartControls}${weightChart}${progressIntelligenceHTML(data,today)}${weekly}${fatSummary}</section>${workoutTimingPanel()}${exerciseProgressPanel()}<section class="panel progress-details food-progress-panel"><div class="section-head"><div><h2>Calories & protein</h2></div>${button('All dates ↗','history','text-btn')}</div>${data.foodEntries.length?foodProgressControls(foodWindow)+recentFoodChart(foodWindow)+'<div class="recent-food-days"><p class="eyebrow">RECENT LOGGED DAYS</p>'+days.map(day=>{const t=foodDayTotals(day);return `<button class="day-link" data-action="go-date" data-date="${day}"><span>${niceDate(day)}</span><strong>${Math.round(t.calories)} cal · ${Math.round(t.protein)}g</strong></button>`;}).join('')+'</div>':empty('Food totals will appear once you start logging.')}</section>`;
+ const weeks=weeklyWeights(weights.filter(item=>item.date<=today),data.settings.heightInches,unit,FIXED_WEEK_START).slice(0,6);
+ const currentWeek=startOfWeek(today,FIXED_WEEK_START);
+ const range=w=>niceDate(w.week)+' – '+niceDate(w.week===currentWeek?today:endOfWeek(w.week));
+ const weekly=weeks.length?'<details class="progress-disclosure"><summary><span>Weekly averages</span><small>'+fmt(weeks[0].average)+' '+esc(unit)+'</small></summary><div class="week-list">'+weeks.map(w=>'<div class="week-row" data-week="'+w.week+'"><span><strong>'+esc(range(w))+'</strong><small>'+w.count+' weigh-in'+(w.count===1?'':'s')+(w.week===currentWeek?' · Week to date':'')+'</small></span><span class="week-values"><strong>'+fmt(w.average)+' '+esc(unit)+'</strong></span></div>').join('')+'</div></details>':'';
+ const chart=chartWeights.length?weightProgressChart(chartWeights,weights):'<div class="weight-chart-empty">'+empty('No weigh-ins during the selected period.')+'</div>';
+ const chartControls='<div class="weight-range-tabs" role="group" aria-label="Weight chart timeframe">'+[7,30,90,0].map(days=>'<button type="button" data-action="weight-chart-window" data-days="'+days+'" class="'+(weightChartDays===days?'selected':'')+'" aria-pressed="'+(weightChartDays===days)+'">'+(days===0?'All':days+' days')+'</button>').join('')+'</div>';
+ const latestFat=bodyFat.find(item=>item.date<=today);
+ const fatSummary='<div class="progress-measurement-row"><span><small>Latest body fat</small><strong>'+(latestFat?fmt(latestFat.value)+'%':'—')+'</strong><small>'+(latestFat?esc(niceDate(latestFat.date)):'No entries yet')+'</small></span>'+button('+ Body fat','body-fat','outline small')+'</div>';
+ return '<section class="panel progress-trend"><div class="section-head"><h2>Weight trend</h2>'+button('+ Weigh in','weight','primary small')+'</div>'+chartControls+chart+progressIntelligenceHTML(data,today)+'</section>'+
+  '<section class="panel progress-details progress-measurements"><div class="section-head"><h2>Measurements</h2>'+button('History','weight-all','text-btn')+'</div>'+fatSummary+weekly+'</section>';
+}
+function liftingProgress(){
+ const today=currentTrackingDate(),start=shiftDate(today,-6);
+ const recent=(data.lifts||[]).filter(l=>l.date>=start&&l.date<=today&&l.sets?.length);
+ const dates=new Set(recent.map(l=>l.date)),exercises=new Set(recent.map(l=>exerciseHistoryKey(l.exercise,l.equipment||'other')));
+ const sets=recent.reduce((sum,l)=>sum+l.sets.length,0);
+ return '<section class="panel progress-details progress-activity"><div class="section-head"><h2>Training activity</h2><span class="progress-count">Last 7 days</span></div><div class="progress-stat-grid progress-stat-three">'+
+  progressMetric('Training days',dates.size)+progressMetric('Logged sets',sets)+progressMetric('Exercises',exercises.size)+'</div></section>'+exerciseProgressPanel()+workoutTimingPanel();
+}
+function nutritionProgress(){
+ const window=foodProgressWindow(),points=foodProgressPoints(window);
+ const logged=points.reduce((sum,p)=>sum+p.loggedDays,0);
+ const totalDays=Math.round((Date.parse(window.end+'T00:00:00Z')-Date.parse(window.start+'T00:00:00Z'))/86400000)+1;
+ const avgCal=logged?Math.round(points.reduce((sum,p)=>sum+p.calories*p.loggedDays,0)/logged).toLocaleString():'—';
+ const avgProtein=logged?Math.round(points.reduce((sum,p)=>sum+p.protein*p.loggedDays,0)/logged).toLocaleString()+' g':'—';
+ const recentDays=[...new Set(data.foodEntries.map(currentFoodTrackingDate))].filter(day=>day>=window.start&&day<=window.end).sort().reverse().slice(0,7);
+ const daily=recentDays.length?'<details class="progress-disclosure recent-food-disclosure"><summary><span>Recent logged days</span><small>'+recentDays.length+'</small></summary><div class="recent-food-days">'+recentDays.map(day=>{const t=foodDayTotals(day);return '<button type="button" class="day-link" data-action="go-date" data-date="'+day+'"><span>'+esc(niceDate(day))+'</span><strong>'+Math.round(t.calories)+' cal · '+Math.round(t.protein)+'g</strong></button>';}).join('')+'</div></details>':'';
+ return '<section class="panel progress-details food-progress-panel"><div class="section-head"><h2>Calories &amp; protein</h2>'+button('All dates ↗','history','text-btn')+'</div>'+foodProgressControls(window)+
+  '<div class="progress-stat-grid">'+progressMetric('Avg calories / logged day',logged?avgCal+' kcal':'—')+progressMetric('Avg protein / logged day',avgProtein)+'</div>'+
+  '<p class="progress-coverage">'+logged+' / '+totalDays+' days logged'+(window.isCurrent?' · includes today if logged':'')+'</p>'+recentFoodChart(window,points)+daily+'</section>';
+}
+function progress(){
+ const views={body:bodyProgress,lifting:liftingProgress,nutrition:nutritionProgress};
+ return '<div class="progress-page">'+progressTabs()+'<div class="progress-view" aria-label="'+esc(PROGRESS_VIEWS.find(([key])=>key===progressView)?.[1]||'Body')+' progress">'+(views[progressView]||bodyProgress)()+'</div></div>';
 }
 
 function history() {
@@ -3578,6 +3608,11 @@ document.addEventListener('click',async event=>{
   if(action==='workout-schedule-clear'){data.workoutSchedule=[];close(true);selectHomeDashboard('lifting');void persist();return;}
   if(action==='home-food-page'){homeFoodPage=(homeFoodPage+(Number(el.dataset.step)||1)+Math.max(1,Math.ceil(homeFoodPicks().length/6)))%Math.max(1,Math.ceil(homeFoodPicks().length/6));selectHomeDashboard('nutrition');return;}
   if(action==='home-food-plan'){chosenDate=demoMode?DEMO_LAST_DATE:currentTrackingDate();foodPlanItems=[];foodPlanSearch='';foodPlan();return;}
+  if(action==='progress-view'){
+   const view=el.dataset.view;if(PROGRESS_VIEWS.some(([key])=>key===view)&&view!==progressView){
+    progressView=view;const main=app.querySelector('.shell > main');if(main)main.scrollTop=0;render();
+   }return;
+  }
   if(action==='progress-goal'){weightGoalForm();return;}
   if(action==='weight-chart-window'){
    const days=Number(el.dataset.days);if([0,7,30,90].includes(days)){weightChartDays=days;render();}return;
@@ -4531,7 +4566,7 @@ app.addEventListener('submit',async event=>{
 render();
 startCloud();
 void refreshStorageProtection(true);
-if(!globalThis.Capacitor?.isNativePlatform?.()&&'serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('./sw.js?v=155.3',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(latestRelease)showReleaseNotice();else void checkLatestRelease();});}
+if(!globalThis.Capacitor?.isNativePlatform?.()&&'serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('./sw.js?v=155.4',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(latestRelease)showReleaseNotice();else void checkLatestRelease();});}
 
 function accountBanner(){
   if(demoMode)return '<div class="account-banner demo-banner" role="status"><span>Demo mode<small>Fictional sample records · no account connected</small></span>'+button('Exit demo','demo-exit','outline small')+'</div>';
