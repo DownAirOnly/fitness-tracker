@@ -1,4 +1,4 @@
-import {RELEASE_HISTORY} from './release-history.js?v=155.4';
+import {RELEASE_HISTORY} from './release-history.js?v=155.5';
 import {referenceFoodMarkup,openReferenceSearch,handleReferenceInput,selectReferenceFood,applyReferenceFood} from './reference-foods.js?v=155';
 import {createFoodScanner} from './food-scan-ui.js?v=154.8.3';
 import {normalizeServing,servingLabel} from './food-portion-model.js?v=151';
@@ -1726,7 +1726,7 @@ function routineStarterPicker(){
 function routineManager(){
  const items=savedWorkouts(),last=routineDeletedStack.at(-1);
  const undo=last?'<div class="routine-undo" role="status"><span><strong>'+esc(last.routine.name)+' deleted</strong><small>Undo is available until this tab is reloaded.</small></span><button type="button" data-action="routine-undo-delete">Undo</button></div>':'';
- modal('My routines','<div class="routine-library"><p class="body-copy">Edit, duplicate, or delete routines here. Choose a routine from the Lifting dropdown. Completed workout history is kept.</p><div class="routine-import-buttons"><button type="button" class="primary routine-create" data-action="routine-new">+ Create routine</button><button type="button" class="outline" data-action="routine-import-open">Import workout CSV</button><button type="button" class="outline" data-action="routine-export-all">Export all CSV</button></div>'+undo+'<div class="routine-list">'+(items.length?items.map(w=>'<div class="routine-library-row"><span><strong>'+esc(w.name)+'</strong><small>'+w.exercises.length+' exercise'+(w.exercises.length===1?'':'s')+'</small></span><div class="routine-row-actions"><button type="button" data-action="routine-edit" data-id="'+esc(w.id)+'">Edit</button><button type="button" data-action="routine-copy" data-id="'+esc(w.id)+'">Copy</button><button type="button" data-action="routine-export-one" data-id="'+esc(w.id)+'">Export</button><button type="button" class="routine-delete" data-action="routine-delete-prompt" data-id="'+esc(w.id)+'">Delete</button></div></div>').join(''):'<p class="empty">No routines yet. Create one from a starter framework or a blank list.</p>')+'</div></div>');
+ modal('My routines','<div class="routine-library"><p class="body-copy">Edit, duplicate, or delete routines here. Choose a routine from the Lifting dropdown. Completed workout history is kept.</p><div class="routine-import-buttons"><button type="button" class="primary routine-create" data-action="routine-new">+ Create routine</button><button type="button" class="outline" data-action="lifting-transfer-open">Share / import</button></div>'+undo+'<div class="routine-list">'+(items.length?items.map(w=>'<div class="routine-library-row"><span><strong>'+esc(w.name)+'</strong><small>'+w.exercises.length+' exercise'+(w.exercises.length===1?'':'s')+'</small></span><div class="routine-row-actions"><button type="button" data-action="routine-edit" data-id="'+esc(w.id)+'">Edit</button><button type="button" data-action="routine-copy" data-id="'+esc(w.id)+'">Copy</button><button type="button" data-action="routine-export-one" data-id="'+esc(w.id)+'">Export</button><button type="button" class="routine-delete" data-action="routine-delete-prompt" data-id="'+esc(w.id)+'">Delete</button></div></div>').join(''):'<p class="empty">No routines yet. Create one from a starter framework or a blank list.</p>')+'</div></div>');
 }
 function downloadRoutineCSV(selectedId=null){
  try{
@@ -1739,6 +1739,151 @@ function downloadRoutineCSV(selectedId=null){
   setTimeout(()=>URL.revokeObjectURL(link.href),1000);
  }catch(error){alert(error.message);}
 }
+
+const LIFT_HISTORY_CSV_HEADER='recordType,date,exercise,equipment,group,set,weight,reps,unit,effort,notes';
+function liftingTransferHub(){
+ modal('Share & import lifting','<div class="lifting-transfer-hub">'+
+ '<button type="button" class="outline" data-action="routine-share-open"><strong>Share routines</strong><small>Choose multiple routines and share one importable CSV or readable plan.</small></button>'+
+ '<button type="button" class="outline" data-action="routine-import-open"><strong>Import routines</strong><small>Open someone’s workout-program CSV without importing their logs.</small></button>'+
+ '<button type="button" class="outline" data-action="lift-history-import-open"><strong>Import past lifts</strong><small>Bring in previously recorded weights and reps from a file or pasted CSV.</small></button></div>');
+}
+function routineShareDefaultIds(routines,schedule){
+ const valid=routines.filter(r=>r.exercises?.length);
+ const scheduled=new Set((schedule||[]).map(x=>x.routineId));
+ const scheduledRoutines=valid.filter(r=>scheduled.has(r.id));
+ const upperLower=valid.filter(r=>/^(upper|lower)\s+[ab]$/i.test(r.name.trim()));
+ if(upperLower.length===4&&new Set(upperLower.map(r=>r.name.trim().toLowerCase().replace(/\s+/g,' '))).size===4)return upperLower.map(r=>r.id);
+ return (scheduledRoutines.length?scheduledRoutines:valid).map(r=>r.id);
+}
+function routineShareOpen(){
+ const routines=savedWorkouts(),selected=new Set(routineShareDefaultIds(routines,data.workoutSchedule));
+ const rows=routines.map(r=>{
+  const exercises=workoutExercises(r),sets=exercises.reduce((n,e)=>n+(e.targetSets||2),0),days=(data.workoutSchedule||[]).filter(x=>x.routineId===r.id).map(x=>weekDays[x.day]).filter(Boolean);
+  return '<label class="routine-share-choice"><input type="checkbox" data-routine-share-id="'+esc(r.id)+'" '+(selected.has(r.id)?'checked ':'')+(!exercises.length?'disabled ':'')+'><span><strong>'+esc(r.name)+'</strong><small>'+exercises.length+' exercises · '+sets+' planned sets'+(days.length?' · '+esc(days.join(', ')):'')+'</small></span></label>';
+ }).join('');
+ modal('Share routines','<div class="routine-share-form">'+
+  '<p class="body-copy">Select the routines you want to send. The CSV can be imported into another Everyday account.</p>'+
+  '<div class="routine-share-controls"><strong data-routine-share-count>'+selected.size+' selected</strong><div><button class="text-btn" type="button" data-action="routine-share-select-all">All</button><button class="text-btn" type="button" data-action="routine-share-clear">Clear</button></div></div>'+
+  '<div class="routine-share-list">'+(rows||empty('Create a routine before sharing.'))+'</div>'+
+  '<label class="routine-share-option"><input type="checkbox" data-routine-share-personal><span><strong>Include personal exercise setup and notes</strong><small>Off by default. Planned sets, rep ranges, rest times, cues, muscle profiles and schedule are included either way.</small></span></label>'+
+  '<p class="hint">No logged weights, reps, workout history, food or body measurements are included.</p>'+
+  '<div class="routine-share-actions"><button type="button" class="primary" data-action="routine-share-file">Share CSV</button><button type="button" class="outline" data-action="routine-share-download">Download CSV</button><button type="button" class="outline" data-action="routine-share-copy-csv">Copy CSV</button><button type="button" class="outline" data-action="routine-share-copy-plan">Copy readable plan</button></div>'+
+  '<p class="hint" data-transfer-status role="status"></p><textarea class="routine-transfer-fallback" hidden readonly rows="6" aria-label="Copy this export manually"></textarea></div>',()=>liftingTransferHub());
+ refreshRoutineShareCount();
+}
+function refreshRoutineShareCount(){
+ const form=document.querySelector('.routine-share-form');if(!form)return;
+ const count=form.querySelectorAll('[data-routine-share-id]:checked:not(:disabled)').length;
+ form.querySelector('[data-routine-share-count]').textContent=count+' selected';
+ form.querySelectorAll('.routine-share-actions button').forEach(b=>b.disabled=!count);
+}
+function routineShareData(current,ids,includePersonal=false){
+ const selected=new Set(ids);const routines=(current.workoutTemplates||[]).filter(w=>selected.has(w.id)&&w.exercises?.length);
+ if(!routines.length)throw Error('Select at least one nonempty routine.');
+ const needed=new Set(routines.flatMap(w=>w.exercises.map(x=>x.exerciseId)));
+ const defs=(current.exerciseDefinitions||[]).filter(d=>needed.has(d.id)).map(d=>{
+  const clean={...d};if(!includePersonal){delete clean.setup;delete clean.notes;}return clean;
+ });
+ return {workoutTemplates:routines,exerciseDefinitions:defs,workoutSchedule:(current.workoutSchedule||[]).filter(x=>selected.has(x.routineId))};
+}
+function routineShareText(shared){
+ const defs=new Map(shared.exerciseDefinitions.map(d=>[d.id,d]));
+ return shared.workoutTemplates.map(w=>{
+  const days=shared.workoutSchedule.filter(x=>x.routineId===w.id).map(x=>weekDays[x.day]).filter(Boolean);
+  return [w.name+(days.length?' ('+days.join(', ')+')':''),...w.exercises.map((e,i)=>{
+   const def=defs.get(e.exerciseId);if(!def)throw Error('Missing exercise definition for '+w.name+'.');
+   const target=(e.targetSets||2)+' × '+(e.repMin??6)+'–'+(e.repMax??12)+' reps';
+   const personal=[def.setup,def.notes].filter(Boolean).join(' · ');
+   return (i+1)+'. '+def.name+' ('+equipmentLabel(def.equipment)+') — '+target+(e.restSeconds!=null?' · '+e.restSeconds+'s rest':'')+(e.cue?' · '+e.cue:'')+(personal?' · '+personal:'');
+  })].join('\n');
+ }).join('\n\n');
+}
+function transferStatus(message,value=null){
+ const scope=document.querySelector('.routine-share-form,.lift-history-import-form');if(!scope)return;
+ const status=scope.querySelector('[data-transfer-status]');if(status)status.textContent=message;
+ const fallback=scope.querySelector('.routine-transfer-fallback');
+ if(fallback){fallback.hidden=value===null;fallback.value=value??'';if(value!==null){fallback.focus();fallback.select();}}
+}
+async function transferCopy(value,message){
+ try{
+  if(typeof navigator.clipboard?.writeText!=='function')throw Error('Clipboard unavailable');
+  await navigator.clipboard.writeText(value);transferStatus(message);
+ }catch{transferStatus('Clipboard unavailable. Select and copy the text below.',value);}
+}
+function transferDownload(text,filename){
+ const blob=new Blob(['\uFEFF'+text],{type:'text/csv;charset=utf-8'}),link=document.createElement('a');
+ const url=URL.createObjectURL(blob);link.href=url;link.download=filename;link.click();setTimeout(()=>URL.revokeObjectURL(url),1200);
+}
+async function routineShareAction(action){
+ try{
+  const form=document.querySelector('.routine-share-form');if(!form)return;
+  const ids=[...form.querySelectorAll('[data-routine-share-id]:checked:not(:disabled)')].map(x=>x.dataset.routineShareId);
+  const shared=routineShareData(data,ids,Boolean(form.querySelector('[data-routine-share-personal]')?.checked));
+  if(action==='routine-share-copy-plan'){await transferCopy(routineShareText(shared),'Readable plan copied.');return;}
+  const csv=exportRoutineCSV(shared),filename='everyday-'+(shared.workoutTemplates.length===1?shared.workoutTemplates[0].name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'routine':'routine-plan')+'-'+localDate()+'.csv';
+  if(action==='routine-share-copy-csv'){await transferCopy(csv,'Importable routine CSV copied.');return;}
+  if(action==='routine-share-file'&&typeof navigator.share==='function'&&typeof File==='function'){
+   const file=new File(['\uFEFF'+csv],filename,{type:'text/csv'});
+   if(typeof navigator.canShare==='function'&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:'Everyday workout plan'});transferStatus('Routine file shared.');return;}
+    catch(error){if(error?.name==='AbortError')return;transferStatus('Could not open sharing. Use Download CSV or Copy CSV.');return;}
+   }
+  }
+  transferDownload(csv,filename);transferStatus(action==='routine-share-file'?'File downloaded. Share it from Files.':'Routine CSV downloaded.');
+ }catch(error){transferStatus(error.message);}
+}
+function liftHistoryPrompt(current){
+ const definitions=new Map((current.exerciseDefinitions||[]).map(d=>[d.id,d]));
+ const exercises=new Map();
+ for(const routine of current.workoutTemplates||[])for(const item of routine.exercises||[]){
+  const def=definitions.get(item.exerciseId);if(def)exercises.set(def.name+'|'+def.equipment,def);
+ }
+ const catalog=[...exercises.values()].map(d=>d.name+' ('+d.equipment+')').join('\n');
+ return 'Convert my attached or pasted historical lifting notes into Everyday CSV. Return one copyable CSV with this exact header:\n'+LIFT_HISTORY_CSV_HEADER+
+ '\nUse recordType lift; one row per completed set. Dates must be YYYY-MM-DD. Match exercise names and equipment to my routines below when possible. Use actual dates, weights and reps only; ask me about missing or ambiguous information, never invent values. Group all sets for one exercise in the same workout under a unique group ID; use set numbers 1, 2, etc. Separate multiple workouts on the same date with different group IDs. Equipment: machine, cable, dumbbell, bench, calisthenics, other. Weights must be in '+current.settings.unit+' (include '+current.settings.unit+' in the unit column); clarify or explicitly convert known source units. Leave effort and notes blank when unknown. Effort, if known, is an integer from 1 to 7. Quote CSV values when required. Do not include planned or missed sets.\n'+(catalog?'\nMy routine exercise names and equipment:\n'+catalog:'');
+}
+function liftHistoryImportOpen(){
+ const unit=esc(data.settings.unit);
+ pendingImport=null;importReadToken++;
+ modal('Import past lifts','<form class="form lift-history-import-form" data-form="import"><input type="hidden" name="kind" value="csv"><input type="hidden" name="scope" value="lift-history">'+
+  '<p class="body-copy">Add historical sets to your lifting log and exercise progression. Import only your own records. Weights must be in '+unit+'; dates and reps must reflect completed sets.</p>'+
+  '<div class="lift-history-tools"><button type="button" class="outline small" data-action="lift-history-copy-prompt">Copy conversion prompt</button><button type="button" class="outline small" data-action="lift-history-copy-header">Copy CSV header</button><button type="button" class="outline small" data-action="lift-history-download-template">Download template</button></div>'+
+  '<p class="hint">Have phone notes or screenshots? Copy the conversion prompt into ChatGPT with them, then paste the resulting CSV below. One row per set; each exercise/workout shares a group ID.</p>'+
+  '<label class="field"><span>Choose lift CSV</span><input type="file" name="file" accept=".csv,text/csv"></label>'+
+  '<label class="field"><span>Or paste lift CSV</span><textarea name="text" rows="6" maxlength="5000000" spellcheck="false" placeholder="'+esc(LIFT_HISTORY_CSV_HEADER)+'"></textarea></label>'+
+  '<button class="primary" type="submit">Preview lift history</button><p class="hint" data-transfer-status role="status"></p><textarea class="routine-transfer-fallback" hidden readonly rows="6" aria-label="Copy this text manually"></textarea></form><div id="preview" role="status"></div>',()=>liftingTransferHub());
+}
+function liftHistoryCSV(raw,unit){
+ const rows=parseCSV(String(raw||'').replace(/^\uFEFF/,''));
+ if(!rows.length)throw Error('The lift CSV is empty.');
+ const headers=rows.shift().map(x=>x.trim()),names=headers.map(x=>x.toLowerCase());
+ const index=new Map(names.map((name,i)=>[name,i]));
+ if(index.size!==headers.length)throw Error('CSV column names must be unique.');
+ const find=(...keys)=>keys.find(k=>index.has(k));
+ const exercise=find('exercise','name'),group=find('group','groupid');
+ if(!['recordtype','date','equipment','weight','reps'].every(x=>index.has(x))||!exercise)throw Error('Lift CSV needs recordType, date, exercise, equipment, weight and reps columns.');
+ if(!rows.length)throw Error('No historical lift sets are included.');
+ if(!group){index.set('group',headers.length);headers.push('group');}
+ const groupIndex=index.get(group||'group'),originalLength=group?headers.length:headers.length-1;
+ const allowed=new Set(['machine','cable','dumbbell','bench','calisthenics','other']);
+ const cleanRows=rows.map((row,i)=>{
+  const line=i+2;
+  if(row.length>originalLength)throw Error('Row '+line+': too many columns.');
+  const value=key=>String(row[index.get(key)]??'').trim();
+  const type=value('recordtype').toLowerCase().replace(/[ _-]+/g,'');
+  if(!['lift','lifting','liftset'].includes(type))throw Error('Row '+line+': only historical lift rows are allowed.');
+  const equipment=value('equipment').toLowerCase();
+  if(!allowed.has(equipment))throw Error('Row '+line+': choose the correct equipment type.');
+  const suppliedUnit=value('unit').toLowerCase().replace(/^lbs$/,'lb').replace(/^kgs$/,'kg');
+  if(suppliedUnit&&suppliedUnit!==unit)throw Error('Row '+line+': weight unit must be '+unit+'. Convert the original values explicitly before importing.');
+  const result=Array.from({length:headers.length},(_,j)=>row[j]??'');
+  if(!String(result[groupIndex]||'').trim())result[groupIndex]='auto:'+JSON.stringify([value('date'),value(exercise).toLowerCase(),equipment]);
+  return result;
+ });
+ const cell=v=>{const s=String(v??'');return /[",\r\n]/.test(s)||s.trim()!==s?'"'+s.replace(/"/g,'""')+'"':s;};
+ return [headers,...cleanRows].map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n';
+}
+
 function routineDeletePrompt(routine){
  if(!routine)return;
  if(data.activeWorkout?.workoutId===routine.id){alert('Finish or end the active workout before deleting its routine.');return;}
@@ -2220,7 +2365,7 @@ function buddyRoutinePicker(){
 function gym() {
  const templates=savedWorkouts(),selected=workoutByName(workout);workout=selected?.name||'';const exercises=workoutExercises(selected);
  const routineTabs='<section class="gym-routine-controls" aria-label="Saved routines">'+
-  '<div class="gym-routine-heading"><strong>Routines</strong>'+button('Manage','routine-manage','outline small')+'</div>'+
+  '<div class="gym-routine-heading"><strong>Routines</strong><div class="lifting-transfer-heading-actions">'+button('Share / import','lifting-transfer-open','outline small')+button('Manage','routine-manage','outline small')+'</div></div>'+
   '<div class="gym-routine-tabs" role="group" aria-label="Choose routine">'+
   templates.map(r=>{const accent=/^#[0-9a-f]{6}$/i.test(r.color||'')?r.color:routineDefaultColor(r.id,r.name);
    return '<button type="button" class="gym-routine-tab'+(r.id===selected?.id?' selected':'')+'" data-action="gym-select-routine" data-id="'+esc(r.id)+'" style="--routine-accent:'+accent+'" aria-pressed="'+(r.id===selected?.id?'true':'false')+'">'+esc(r.name)+'</button>';
@@ -3196,7 +3341,7 @@ function weightForm(w=null,prompt=false) {
 }
 function bodyFatForm(b=null){modal(b?'Edit body fat':'Log body fat',`<form class="form" data-form="body-fat"><input type="hidden" name="bodyFatId" value="${esc(b?.id||'')}">${input('Body fat %','value',b?.value??'','number','min="0.1" max="100" step="0.1" required')}${input('Date','date',b?.date||currentTrackingDate(),'date','required')}<div class="form-actions"><button class="primary" type="submit">Save body fat</button>${b?button('Delete','delete-body-fat','danger',`data-id="${esc(b.id)}"`):''}</div></form><p class="hint">Body fat is its own measurement stream. It does not require or modify a weight record.</p>`);}
 function importHub(){
- modal('Import data','<div class="import-source-grid"><button type="button" class="outline" data-action="routine-import-open"><strong>Workout routine CSV</strong><small>Review exercise matches and safely update programs</small></button><button type="button" class="outline" data-action="import-csv"><strong>CSV file</strong><small>Mixed Everyday records or legacy food CSV</small></button><button type="button" class="outline" data-action="paste-csv"><strong>Paste CSV</strong><small>Paste CSV text directly</small></button><button type="button" class="outline" data-action="restore"><strong>JSON backup</strong><small>Preview a full backup replacement</small></button><button type="button" class="outline" data-action="paste-json"><strong>Paste JSON</strong><small>Paste a complete Everyday backup</small></button></div><p class="hint">Universal CSV supports saved foods, food logs, exercises, workout templates, lift sets, weights, body fat, and prepared financial transactions. Every import still goes through the same review screen. Separate section JSON imports are available in Settings.</p>');
+ modal('Import data','<div class="import-source-grid"><button type="button" class="outline" data-action="routine-import-open"><strong>Workout routine CSV</strong><small>Review exercise matches and safely update programs</small></button><button type="button" class="outline" data-action="lift-history-import-open"><strong>Past lifting history</strong><small>Import previously logged weights and reps</small></button><button type="button" class="outline" data-action="import-csv"><strong>CSV file</strong><small>Mixed Everyday records or legacy food CSV</small></button><button type="button" class="outline" data-action="paste-csv"><strong>Paste CSV</strong><small>Paste CSV text directly</small></button><button type="button" class="outline" data-action="restore"><strong>JSON backup</strong><small>Preview a full backup replacement</small></button><button type="button" class="outline" data-action="paste-json"><strong>Paste JSON</strong><small>Paste a complete Everyday backup</small></button></div><p class="hint">Universal CSV supports saved foods, food logs, exercises, workout templates, lift sets, weights, body fat, and prepared financial transactions. Every import still goes through the same review screen. Separate section JSON imports are available in Settings.</p>');
 }
 function importModal(kind,source='file') {
  pendingImport=null;importReadToken++;const paste=source==='paste',title=(paste?'Paste ':'Import ')+(kind==='csv'?'CSV':'JSON');
@@ -3223,6 +3368,7 @@ function syncLiftViewport(){const dialog=document.querySelector('.lift-dialog');
 app.addEventListener('focusin',event=>{if(!event.target.closest('.lift-dialog')||!event.target.matches('input,textarea,select'))return;setTimeout(syncLiftViewport,220);});
 app.addEventListener('change',event=>{
  if(event.target.closest('[data-food-batch-item]')){syncFoodBatchRow(event.target.closest('[data-food-batch-item]'),event.target);return;}
+ if(event.target.matches('[data-routine-share-id]')){refreshRoutineShareCount();return;}
  if(routineImport.onChange(event.target))return;
  const editor=event.target.closest('form[data-form="exercise-definition"],form[data-form="routine-exercise-settings"]');
  if(editor&&event.target.matches('[data-muscle-region],[data-training-profile-editor]'))editor.dataset.profileDirty='true';
@@ -3736,6 +3882,16 @@ document.addEventListener('click',async event=>{
   }
   if(action==='gym-select-routine'){const selected=savedWorkouts().find(r=>r.id===el.dataset.id);if(selected){const tabs=document.querySelector('.gym-routine-tabs'),left=tabs?.scrollLeft??0;workout=selected.name;render();const next=document.querySelector('.gym-routine-tabs');if(next)next.scrollLeft=left;}return;}
   if(action==='routine-manage'){routineManager();return;}
+  if(action==='lifting-transfer-open'){liftingTransferHub();return;}
+  if(action==='routine-share-open'){routineShareOpen();return;}
+  if(action==='routine-share-select-all'||action==='routine-share-clear'){
+   document.querySelectorAll('[data-routine-share-id]:not(:disabled)').forEach(input=>{input.checked=action==='routine-share-select-all';});refreshRoutineShareCount();return;
+  }
+  if(['routine-share-file','routine-share-download','routine-share-copy-csv','routine-share-copy-plan'].includes(action)){await routineShareAction(action);return;}
+  if(action==='lift-history-import-open'){liftHistoryImportOpen();return;}
+  if(action==='lift-history-copy-prompt'){await transferCopy(liftHistoryPrompt(data),'Conversion prompt copied.');return;}
+  if(action==='lift-history-copy-header'){await transferCopy(LIFT_HISTORY_CSV_HEADER+'\n','CSV header copied.');return;}
+  if(action==='lift-history-download-template'){transferDownload(LIFT_HISTORY_CSV_HEADER+'\r\n','everyday-lift-history-template.csv');transferStatus('Blank CSV template downloaded. Add only completed sets.');return;}
   if(action==='routine-import-open'){routineImport.open();return;}
    if(action==='routine-export-all'){downloadRoutineCSV();return;}
    if(action==='routine-export-one'){downloadRoutineCSV(el.dataset.id);return;}
@@ -4550,12 +4706,16 @@ app.addEventListener('submit',async event=>{
  }
   if(form.dataset.form==='body-fat'){const value=Number(v.value);if(!Number.isFinite(value)||value<=0||value>100||!v.date)return alert('Enter a body-fat percentage from 0.1 to 100 and a date.');const item=(data.bodyFat||[]).find(x=>x.id===v.bodyFatId);const next={date:v.date,value};if(item){Object.assign(item,next);delete item.source;delete item.recordedAt;}else data.bodyFat.push({id:id(),...next});close(true);persist();return;}
   if(form.dataset.form==='import') {
-    const pasted=v.source==='paste',file=pasted?null:form.querySelector('[name=file]')?.files?.[0];if(!pasted&&!file)return;
+    const liftHistory=v.scope==='lift-history',selectedFile=form.querySelector('[name=file]')?.files?.[0];
+    const pasted=liftHistory?Boolean(String(v.text||'').trim()):v.source==='paste',file=pasted?null:selectedFile;
     pendingImport=null;const token=++importReadToken,preview=form.parentElement.querySelector('#preview');preview.textContent=pasted?'Reading pasted text…':'Reading file…';
     try{
+      if(liftHistory&&pasted&&selectedFile)throw Error('Choose either a file or pasted CSV, not both.');
+      if(!pasted&&!file)throw Error('Choose a CSV file or paste the CSV text.');
       if(file?.size>5_000_000)throw Error('The file must be under 5 MB.');
       const raw=pasted?String(v.text||''):await file.text();if(new TextEncoder().encode(raw).length>5_000_000)throw Error('The import must be under 5 MB.');if(token!==importReadToken||!form.isConnected)return;
-      const plan=prepareImport(v.kind,raw,data);plan.filename=pasted?'Pasted '+v.kind.toUpperCase():(file.name||'Selected file');plan.source=pasted?'paste':'file';
+      const input=liftHistory?liftHistoryCSV(raw,data.settings.unit):raw;
+      const plan=prepareImport(v.kind,input,data);plan.filename=pasted?'Pasted '+(liftHistory?'lift history CSV':v.kind.toUpperCase()):(file.name||'Selected file');plan.source=pasted?'paste':'file';if(liftHistory)plan.liftHistoryImport=true;
       if(!offlineWorkspace&&account&&plan.candidate){try{encodeState(plan.candidate);}catch(e){plan.errors.push(e.message);plan.candidate=null;}}
       pendingImport=plan;showImportReview(plan);
     }catch(error){if(token===importReadToken&&form.isConnected){pendingImport=null;preview.textContent=error.message;preview.setAttribute('role','alert');}}
@@ -4566,7 +4726,7 @@ app.addEventListener('submit',async event=>{
 render();
 startCloud();
 void refreshStorageProtection(true);
-if(!globalThis.Capacitor?.isNativePlatform?.()&&'serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('./sw.js?v=155.4',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(latestRelease)showReleaseNotice();else void checkLatestRelease();});}
+if(!globalThis.Capacitor?.isNativePlatform?.()&&'serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('./sw.js?v=155.5',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(latestRelease)showReleaseNotice();else void checkLatestRelease();});}
 
 function accountBanner(){
   if(demoMode)return '<div class="account-banner demo-banner" role="status"><span>Demo mode<small>Fictional sample records · no account connected</small></span>'+button('Exit demo','demo-exit','outline small')+'</div>';
@@ -4957,7 +5117,7 @@ function showImportReview(plan,saveError=''){
   const libraryBits=!json&&library?[library.newSaved?library.newSaved+' new Saved Food'+(library.newSaved===1?'':'s'):'',library.existing?library.existing+' existing Saved Food'+(library.existing===1?'':'s'):'',library.oneOff?library.oneOff+' one-off entr'+(library.oneOff===1?'y':'ies'):'',library.nutritionDiff?library.nutritionDiff+' nutrition difference'+(library.nutritionDiff===1?'':'s'):''].filter(Boolean):[];
   const csvHead=!json?'<section class="import-human-summary"><p class="eyebrow">'+(plan.kind==='enrichment'?'READY TO CLARIFY':'READY TO IMPORT')+'</p><h3>'+esc(plan.display?.label||((plan.display?.count??plan.changeCount)+' items to import'))+'</h3>'+(libraryBits.length?'<p>'+esc(libraryBits.join(' · '))+'</p>':'')+'</section>':'';
   const jsonSummary=json?'<div class="import-summary import-summary-compact"><p class="eyebrow">JSON BACKUP</p><p>'+incomingCount+' incoming tracked records · '+plan.unchanged+' unchanged items omitted'+(plan.duplicates?' · '+plan.duplicates+' possible duplicates':'')+'</p><strong>This confirmation replaces all current data with the reviewed backup.</strong></div>':'';
-  modal('Review import','<p class="import-filename">'+esc(plan.filename)+'</p><div class="import-scroll" tabindex="0" aria-label="Import changes">'+bankInfo+csvHead+saveAlert+errors+warnings+cleanStatus+jsonSummary+'<section class="import-changes">'+(json?'<div class="import-changes-head"><p class="eyebrow">CHANGES</p><h3>'+plan.changeCount+' proposed change'+(plan.changeCount===1?'':'s')+'</h3></div>':'')+changesBody+'</section></div><div class="import-footer"><p>'+(json?'Confirmation replaces the current data with this backup. Unchanged items are omitted from the preview.':'Review each proposed change. The existing notebook is not modified until you confirm.')+'</p><div class="form-actions">'+(plan.candidate?button(json?'Confirm replacement':plan.kind==='enrichment'?'Apply clarifications':'Confirm import','commit-import',json?'danger filled':'primary'):button('Choose another file',plan.kind==='bank'?'finance-bofa-import':plan.kind==='enrichment'?'finance-enrichment-paste':'choose-import','primary',plan.kind==='bank'||plan.kind==='enrichment'?'':'data-kind="'+plan.kind+'" data-source="'+esc(plan.source||'file')+'"'))+button('Cancel','close','outline')+'</div></div>');
+  modal('Review import','<p class="import-filename">'+esc(plan.filename)+'</p><div class="import-scroll" tabindex="0" aria-label="Import changes">'+bankInfo+csvHead+saveAlert+errors+warnings+cleanStatus+jsonSummary+'<section class="import-changes">'+(json?'<div class="import-changes-head"><p class="eyebrow">CHANGES</p><h3>'+plan.changeCount+' proposed change'+(plan.changeCount===1?'':'s')+'</h3></div>':'')+changesBody+'</section></div><div class="import-footer"><p>'+(json?'Confirmation replaces the current data with this backup. Unchanged items are omitted from the preview.':'Review each proposed change. The existing notebook is not modified until you confirm.')+'</p><div class="form-actions">'+(plan.candidate?button(json?'Confirm replacement':plan.kind==='enrichment'?'Apply clarifications':'Confirm import','commit-import',json?'danger filled':'primary'):button('Choose another file',plan.liftHistoryImport?'lift-history-import-open':plan.kind==='bank'?'finance-bofa-import':plan.kind==='enrichment'?'finance-enrichment-paste':'choose-import','primary',plan.kind==='bank'||plan.kind==='enrichment'?'':'data-kind="'+plan.kind+'" data-source="'+esc(plan.source||'file')+'"'))+button('Cancel','close','outline')+'</div></div>');
   document.querySelector('.modal').classList.add('import-dialog');
 }
 
