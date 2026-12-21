@@ -32,3 +32,32 @@
 :root[data-theme="dark"] .routine-import-match select{background:var(--ap-input,#1b2d22);border-color:var(--ap-border,#354b3d);color:var(--ap-on-surface,#f1f6f1)}
 :root[data-theme="dark"] .routine-import-footer,:root[data-theme="dark"] .exercise-training-profile{border-color:var(--ap-border,#354b3d)}
 @media(max-width:385px){.routine-import-summary{padding:11px}.routine-import-match{padding:10px}.routine-import-review .form-actions button{flex:1 1 130px}}
+
+/* v155.5 — share selected routines and import historical lifts. */
+.lifting-transfer-heading-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.lifting-transfer-heading-actions button{min-height:36px;padding:7px 10px;white-space:nowrap}
+.lifting-transfer-hub{display:grid;gap:9px}
+.lifting-transfer-hub>button{display:grid;gap:5px;padding:14px;text-align:left;white-space:normal;min-height:68px}
+.lifting-transfer-hub>button strong{font-size:15px}
+.lifting-transfer-hub>button small{font-size:12px;font-weight:500;line-height:1.4;color:var(--ap-muted,#698171)}
+.routine-share-form{display:grid;gap:11px;min-width:0}
+.routine-share-form .body-copy,.routine-share-form .hint,.lift-history-import-form .hint{margin:0}
+.routine-share-controls{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.routine-share-controls>strong{font-size:13px}
+.routine-share-controls>div{display:flex;align-items:center;gap:12px}
+.routine-share-list{border:1px solid var(--ap-border,#d5e0d8);border-radius:12px;overflow:auto;max-height:min(40vh,420px);overscroll-behavior:contain}
+.routine-share-choice,.routine-share-option{display:flex;align-items:center;gap:12px;padding:12px;min-height:52px;cursor:pointer}
+.routine-share-choice+.routine-share-choice{border-top:1px solid var(--ap-border,#d5e0d8)}
+.routine-share-choice>input,.routine-share-option>input{flex:0 0 20px;width:20px;height:20px;accent-color:var(--ap-primary,#4f805d)}
+.routine-share-choice>span,.routine-share-option>span{min-width:0;display:grid;gap:4px}
+.routine-share-choice strong,.routine-share-option strong{font-size:13px;overflow-wrap:anywhere}
+.routine-share-choice small,.routine-share-option small{font-size:11px;line-height:1.4;color:var(--ap-muted,#698171)}
+.routine-share-choice:has(input:checked){background:var(--ap-raised,#eaf0e9)}
+.routine-share-choice:has(input:disabled){opacity:.55;cursor:default}
+.routine-share-option{border:1px solid var(--ap-border,#d5e0d8);border-radius:12px;align-items:flex-start}
+.routine-share-actions,.lift-history-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.routine-share-actions button,.lift-history-tools button{min-height:42px;min-width:0;white-space:normal;line-height:1.25}
+.lift-history-tools>button:first-child{grid-column:1/-1}
+.routine-transfer-fallback{width:100%;min-width:0;max-width:100%;resize:vertical;padding:10px;border:1px solid var(--ap-border,#d5e0d8);border-radius:10px;background:var(--ap-input,#f6f8f4);color:var(--ap-on-surface,#274735);font:12px/1.5 monospace}
+.routine-transfer-fallback[hidden],[data-transfer-status]:empty{display:none!important}
+@media(max-width:370px){.lifting-transfer-heading-actions{gap:3px}.lifting-transfer-heading-actions button{padding:6px;font-size:10px}}
